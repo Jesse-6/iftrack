@@ -394,7 +394,7 @@ _code   Start entry     cmp         [rsp], dword 2
                         test        eax, eax
                         js          .endp
 
-                        clock_gettime(CLOCK_REALTIME, rsp+240);
+                        clock_gettime(CLOCK_BOOTTIME, rsp+240);
 
                         test        [flags], DEBUG_ENABLE
                         jz          @f
@@ -405,8 +405,56 @@ _code   Start entry     cmp         [rsp], dword 2
                         faddp
                         fld         tword [rsp+16]
                         fimul       dword [rsp+4]
+                        sub         rsp, 8
+                        push        1
+                        push        60
+                        push        3600
+                        push        86400
+                        push        1'000'000'000
+                        sub         rsp, 16
+                        fstp        tword [rsp]
+                        fstcw       [rsp+56]
+                        xor         [rsp+57], byte 1100b
+                        fldcw       [rsp+56]
+                        fld         st0
+                        fidiv       dword [rsp+24]
+                        frndint
+                        fst         st2
+                        fimul       dword [rsp+24]
+                        fxch        st2
+                        fistp       dword [rsp+24]
+                        fsubrp
+                        fld         st0
+                        fidiv       dword [rsp+32]
+                        frndint
+                        fst         st2
+                        fimul       dword [rsp+32]
+                        fxch        st2
+                        fistp       dword [rsp+32]
+                        fsubrp
+                        fld         st0
+                        fidiv       dword [rsp+40]
+                        frndint
+                        fst         st2
+                        fimul       dword [rsp+40]
+                        fxch        st2
+                        fistp       dword [rsp+40]
+                        fsubrp
+                        fld         st0
+                        frndint
+                        fist        dword [rsp+48]
+                        fsubp
+                        fimul       dword [rsp+16]
+                        fistp       dword [rsp+16]
+                        mov         edx, [rsp+24]
+                        mov         ecx, [rsp+32]
+                        mov         r8d, [rsp+40]
+                        mov         r9d, [rsp+48]
                         dprintf(STDERR_FILENO, <10,27,"[90m","Compensation: %.1Lf µs ",27,"[0K",10, \
-                                "Probe timestamp: %.9Lf ",27,"[0K",27,"[0m",27,"[2F",0>, st0, st1);
+                                "Uptime: %ud %02u:%02u:%02u.%09u",27,"[0K",27,"[0m",27,"[2F",0>);
+                        xor         [rsp+57], byte 1100b
+                        fldcw       [rsp+56]
+                        add         rsp, 64
 
                 @@      lseek(ebp, 0, SEEK_SET);
                         read(ebp, rsp, 63);
@@ -643,7 +691,7 @@ _code   Start entry     cmp         [rsp], dword 2
                         dprintf(fd_total_rx, total_fmt, st0, r15);
                         fsync(fd_total_rx);
 
-                @@      clock_gettime(CLOCK_REALTIME, rsp+224);
+                @@      clock_gettime(CLOCK_BOOTTIME, rsp+224);
 
                         mov         [rsp], dword 1'000'000'000
                         mov         [rsp+4], dword 1'000'000
